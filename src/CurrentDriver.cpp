@@ -24,8 +24,8 @@ void CurrentDriver::off() {
 
 void CurrentDriver::process() {
     if(_model->on) {
-       setCurrent(_model->setCurrent);
+        setCurrent(_model->setCurrentInMills);
     } else {
-       off();
+        off();
     }
 }

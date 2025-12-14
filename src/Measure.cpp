@@ -12,18 +12,47 @@ void Measure::begin(int8_t address)
     _adc->setGain(GAIN_FOUR);    // 4x gain   +/- 1.024V  1 bit = 0.5m
 }
 
-float Measure::getVoltage()
+uint16_t Measure::getVoltageInMills()
 {
     _adc->setGain(GAIN_EIGHT); // 8x gain   +/- 0.512V  1 bit = 0.25mV
-    long adcValue = max(_adc->readADC_Differential_2_3(), 0); // Read from the fourth channel
-    return ((adcValue / 32768.0) * 0.512 * 100);
+    long adcValue = max(_adc->readADC_Differential_2_3(), 0L); // Read from the fourth channel
+    //Serial.print("ADC Voltage Value: ");
+    //Serial.println(adcValue);
+    if(adcValue <= 1252){
+        return map(adcValue, 0, 1252, 0, 2000);
+    }
+    if(adcValue <= 3165){
+        return map(adcValue, 1252, 3165, 2000, 5000);
+    }
+    if(adcValue <= 6345){
+        return map(adcValue, 3165, 6345, 5000, 10000);
+    }
+    if(adcValue <= 13090){
+        return map(adcValue, 6345, 12705, 10000, 20000);
+    }
+    return map(adcValue, 12705, 19072, 20000, 30000);
 }
 
-float Measure::getCurrent()
+uint16_t Measure::getCurrentInMills()
 {
-    _adc->setGain(GAIN_SIXTEEN); // 16x gain   +/- 0.256V  1 bit = 0.125mV
-    long adcValue = max(_adc->readADC_Differential_0_1(), 0); // Read from the third channel
-    return ((adcValue / 32768.0) * 0.256 / 0.1) * 3;
+    _adc->setGain(GAIN_FOUR); // 4x gain   +/- 1.024V  1 bit = 0.5mV
+    long adcValue = max(_adc->readADC_Differential_0_1(), 0L); // Read from the third channel
+    // Serial.print("ADC Current Value: ");
+    // Serial.println(adcValue);
+
+    if(adcValue <= 3228){
+        return map(adcValue, 0, 3228, 0, 1000);
+    }
+    if(adcValue <= 6463){
+        return map(adcValue, 3228, 6463, 1000, 2000);
+    }
+    if(adcValue <= 10029){
+        return map(adcValue, 6463, 9802, 2000, 3000);
+    }
+    if(adcValue <= 13448){
+        return map(adcValue, 9802, 13086, 3000, 4000);
+    }
+    return map(adcValue, 13086, 16347, 4000, 5000);
 }
 
 int Measure::getTemperature() {

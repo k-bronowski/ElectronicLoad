@@ -8,8 +8,8 @@ class Measure {
 public:
     Measure(Adafruit_ADS1115 *ads);
     void begin(int8_t address = 0x48);
-    float getVoltage();
-    float getCurrent();
+    uint16_t getVoltageInMills();
+    uint16_t getCurrentInMills();
     int getTemperature();
 
 private:
