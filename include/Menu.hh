@@ -4,63 +4,102 @@
 #include <Arduino.h>
 #include "Configuration.hh"
 
-// Operating modes
-#define CC_MODE 1
-#define CP_MODE 2
-#define CR_MODE 3
+// MenuOption jako struct — zachowuje pole .text i pozwala na implicit conversion do const char*
+#define NUM_SETTINGS 4
+#define SETTINGS_MODE 0
+#define SETTINGS_TRANSIENT 1
+#define SETTINGS_TRANSIENT_ON_TIME 2
+#define SETTINGS_TRANSIENT_OFF_TIME 3
 
-#define TRANSIENT_MODE_ON 1
+
+
+struct MenuOption
+{
+    const char *text;
+    constexpr MenuOption(const char *t) : text(t) {}
+    constexpr operator const char *() const { return text; }
+};
+
+#define MENU_ITEM_DISABLED true
+#define MENU_ITEM_ENABLED false
+
+// Operating modes
+#define CC_MODE 0
+#define CP_MODE 1
+#define CR_MODE 2
+static const MenuOption MODE_OPTIONS[] = {"CC", "CP", "CR"};
+
 #define TRANSIENT_MODE_OFF 0
+#define TRANSIENT_MODE_ON_INT 1
+#define TRANSIENT_MODE_ON_EXT 2
+static const MenuOption TRANSIENT_OPTIONS[] = {"Off", "Internal", "External"};
 
 #define MENU_ITEM_TYPE_SELECT 0
 #define MENU_ITEM_TYPE_NUMBER 1
 
-class MenuOption
-{
-public:
-    MenuOption(int val, const char *txt) : value(val), text(txt) {}
-    const int value;
-    const char *text;
+#define MENU_ITEM_MODE 0
+#define MENU_ITEM_TRANSIENT 1
+#define MENU_ITEM_TRANSIENT_ON_TIME 2
+#define MENU_ITEM_TRANSIENT_OFF_TIME 3
+
+#define MENU_NUM_ITEMS 4
+
+struct ElectronicLoadSettings {
+    uint8_t mode = CC_MODE;
+    uint8_t transient = TRANSIENT_MODE_OFF;
+    uint16_t transientOnTime = 1000;
+    uint16_t transientOffTime = 1000;
 };
 
- class MenuItem
+// class MenuOption
+// {
+// public:
+//     MenuOption(int val, const char *txt) : value(val), text(txt) {}
+//     const int value;
+//     const char *text;
+// };
+
+// statyczne tablice opcji
+
+class MenuItem
 {
 public:
-    MenuItem(const char *t);
+    // konstruktor inicjalizuje tytuł i typ
+    MenuItem(const char *t, uint8_t tp, boolean d = false) : title(t), type(tp), disabled(d) {}
     const char *title;
-    const boolean type;
-    boolean selected = false;
+    uint8_t type;
     boolean disabled = false;
 };
 
-class MenuItemSelect extends MenuItem
+class MenuItemSelect : public MenuItem
 {
-
 public:
-    MenuItemSelect(const char *t, int cvi, int no, const MenuOption *op)
+    MenuItemSelect(const char *t, uint8_t cv, int no, const MenuOption *op, boolean d = false)
+        : MenuItem(t, MENU_ITEM_TYPE_SELECT, d),
+          currentValue(cv),
+          numOptions(no),
+          options(op)
     {
-        title = t;
-        currentValueIndex = cvi;
-        numOptions = no;
-        options = op;
     }
-    const boolean type = MENU_ITEM_TYPE_SELECT;
-    uint8_t currentValueIndex;
-    const int numOptions;
+    uint8_t currentValue;
+    const uint8_t numOptions;
     const MenuOption *options;
+    const char *valueString() const
+    {
+        return options[currentValue].text;
+    }
 };
 
-class MenuItemNumber extends MenuItem
+class MenuItemNumber : public MenuItem
 {
 public:
-    MenuItemNumber(const char *t, int cv, int minv, int maxv)
+    MenuItemNumber(const char *t, int cv, int minv, int maxv, boolean d = false)
+        : MenuItem(t, MENU_ITEM_TYPE_NUMBER, d),
+          currentValue(cv),
+          minValue(minv),
+          maxValue(maxv)
     {
-        title = t;
-        currentValue = cv;
-        minValue = minv;
-        maxValue = maxv;
     }
-    const boolean type = MENU_ITEM_TYPE_NUMBER;
     int currentValue;
     const int minValue;
     const int maxValue;
@@ -69,14 +108,29 @@ public:
 class Menu
 {
 public:
-    const int numItems = 4;
+    Menu(ElectronicLoadSettings * settings);
+    int selectedIndex = 0;
+    boolean refreshNeeded = true;
+    boolean editMode = false;
+    boolean visible = false;
 
-    MenuItem menuItems[] = {
-        new MenuItemSelect("Mode", 0, 3, {{CC_MODE, "CC"}, {CP_MODE, "CP"}, {CR_MODE, "CR"}}),
-        new MenuItemSelect("Transient", 0, 2, {{TRANSIENT_MODE_OFF, "Off"}, {TRANSIENT_MODE_ON, "On"}}),
-        new MenuItemNumber("TrOnMillis", 1000, 0, 30000),
-        new MenuItemNumber("TrOffMillis", 1000, 0, 30000)};
+    // tablica wskaźników na elementy menu
+    MenuItem *menuItems[MENU_NUM_ITEMS] = {
+        new MenuItemSelect("Mode", CC_MODE, 3, MODE_OPTIONS),
+        new MenuItemSelect("Transient", TRANSIENT_MODE_OFF, 3, TRANSIENT_OPTIONS),
+        new MenuItemNumber("Tr On Time", 1000, 0, 30000, MENU_ITEM_DISABLED),
+        new MenuItemNumber("Tr Off Time", 1000, 0, 30000, MENU_ITEM_DISABLED)};
+
+    void open();
+    void close();
+    void onRotateLeft();
+    void onRotateRight();
+    void onEncoderPress();
+
 private:
+    ElectronicLoadSettings * _settings;
+    void selectNextItem();
+    void selectPreviousItem();
 };
 
 #endif // MENU_HH

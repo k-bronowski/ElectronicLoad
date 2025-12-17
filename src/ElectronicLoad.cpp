@@ -1,8 +1,9 @@
 #include "ElectronicLoad.h"
 
-ElectronicLoad::ElectronicLoad(ElectronicLoadModel *model)
+ElectronicLoad::ElectronicLoad(ElectronicLoadModel * model, ElectronicLoadSettings * settings)
 {
     _model = model;
+    _settings = settings;
     _model->voltageInMills = 0;
     _model->currentInMills = 0;
     _model->power = 0;
@@ -66,11 +67,11 @@ void ElectronicLoad::computeTotalEnergy()
 
 void ElectronicLoad::computeSetCurrent()
 {
-    if (_model->mode == CC_MODE)
+    if (_settings->mode == CC_MODE)
     {
         _model->setCurrentInMills = _model->value;
     }
-    else if (_model->mode == CP_MODE)
+    else if (_settings->mode == CP_MODE)
     {
         if (_model->voltageInMills > 0)
         {
@@ -81,7 +82,7 @@ void ElectronicLoad::computeSetCurrent()
             _model->setCurrentInMills = 0;
         }
     }
-    else if (_model->mode == CR_MODE)
+    else if (_settings->mode == CR_MODE)
     {
         if (_model->resistance > 0)
         {
@@ -211,12 +212,12 @@ void ElectronicLoad::onEncoderPress()
     }
 }
 
-void menuOn()
+void ElectronicLoad::menuOn()
 {
     _model->menuActive = true;
 }
 
-void menuOff()
+void ElectronicLoad::menuOff()
 {
     _model->menuActive = false;
     _model->updatedFlags |= UPDATED_ALL_FLAGS;
@@ -224,7 +225,7 @@ void menuOff()
 
 void ElectronicLoad::toggelMode()
 {
-    switch (_model->mode)
+    switch (_settings->mode)
     {
     case CC_MODE:
         setConstantPowerMode();
@@ -240,21 +241,21 @@ void ElectronicLoad::toggelMode()
 
 void ElectronicLoad::setConstantCurrentMode()
 {
-    _model->mode = CC_MODE;
+    _settings->mode = CC_MODE;
     _model->maxValue = MAX_CURRENT_MILLS;
     _model->updatedFlags |= UPDATED_MODE_STATUS;
 }
 
 void ElectronicLoad::setConstantPowerMode()
 {
-    _model->mode = CP_MODE;
+    _settings->mode = CP_MODE;
     _model->maxValue = MAX_POWER_MILLS;
     _model->updatedFlags |= UPDATED_MODE_STATUS;
 }
 
 void ElectronicLoad::setConstantResistanceMode()
 {
-    _model->mode = CR_MODE;
+    _settings->mode = CR_MODE;
     _model->maxValue = MAX_VOLTAGE_MILLS; // Temporary, adjust as needed
     _model->updatedFlags |= UPDATED_MODE_STATUS;
 }

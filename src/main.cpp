@@ -44,19 +44,22 @@ volatile bool encoderChanged = false;    // Flag indicating encoder change
 Keyboard keyboard(&BUTTONS_PIN, &BUTTONS_DDR, &BUTTONS_PORT, BUTTONS_MASK);
 
 ElectronicLoadModel loadModel;
-Menu menu;
+ElectronicLoadSettings settings;
+Menu menu(&settings);
 
-ElectronicLoad electronicLoad(&loadModel);
+ElectronicLoad electronicLoad(&loadModel, &settings);
 CurrentDriver currentDriver(&dac, &loadModel);
 Measure measure(&ads);
-Display display(&loadModel);
+Display display(&loadModel, &menu, &settings);
 FunDriver funDriver;
 
 void rotate() {
   unsigned char result = rotary.process();
   if (result == DIR_CW) {
+    menu.visible ? menu.onRotateRight() :
     electronicLoad.onRotateRight();
   } else if (result == DIR_CCW) {
+    menu.visible ? menu.onRotateLeft() :
     electronicLoad.onRotateLeft();
   }
 }
@@ -109,6 +112,7 @@ void setup()
   Timer1.initialize(1000);
   Timer1.attachInterrupt(oneMilliSecondTick);
 }
+
 
 void loop()
 {

@@ -1,11 +1,13 @@
 #include "Display.h"
+#include "Menu.hh"
 
 #define UPDATE_INTERVAL 500 // Update interval in milliseconds
 
-Display::Display(ElectronicLoadModel *model, Menu* menu) : _tft(TFT_CS, TFT_DC, TFT_RST)
+Display::Display(ElectronicLoadModel *model, Menu *menu, ElectronicLoadSettings * settings) : _tft(TFT_CS, TFT_DC, TFT_RST)
 {
     _model = model;
     _menu = menu;
+    _settings = settings;
 }
 
 void Display::begin()
@@ -20,9 +22,22 @@ void Display::begin()
 
 void Display::update()
 {
-    if (_model->menuActive)
+    if (_model->menuActive && !_menuVisible)
     {
+        _menuVisible = true;
         displayMenu();
+        return;
+    }
+    if (_model->menuActive && _menuVisible)
+    {
+        refreschMenuContent();
+        return;
+    }
+
+    if (!_model->menuActive && _menuVisible)
+    {
+        _menuVisible = false;
+        clearMenuArea();
         return;
     }
 
@@ -158,7 +173,7 @@ void Display::displayModeStatus()
     _tft.setTextSize(2);
     _tft.setCursor(115, 60);
     _tft.setTextColor(ST7735_WHITE, ST7735_BLACK);
-    switch (_model->mode)
+    switch (_settings->mode)
     {
     case CC_MODE:
         _tft.print("CC");
@@ -246,11 +261,11 @@ void Display::displayTemperatureValue()
 
 void Display::displaySetCurrentValue()
 {
-    if (_model->mode == CC_MODE)
+    if (_settings->mode == CC_MODE)
         displayValueWithUnit(_model->value, "A", 0, 110, ST7735_WHITE, 2);
-    else if (_model->mode == CP_MODE)
+    else if (_settings->mode == CP_MODE)
         displayValueWithUnit(_model->value, "W", 0, 110, ST7735_WHITE, 2);
-    else if (_model->mode == CR_MODE)
+    else if (_settings->mode == CR_MODE)
     {
         displayValueWithUnit(_model->value, "\xEA", 0, 110, ST7735_WHITE, 2);
     }
@@ -350,38 +365,57 @@ void Display::displayValueWithUnit(uint32_t value, const char *unit, int x, int 
 
 void Display::displayMenu()
 {
-    _tft.drawRect(MENU_X - 1, MENU_Y - 1, MENU_WIDTH + 1, MENU_HEIGHT + 1, ST77XX_WHITE);
-    _tft.fillRect(MENU_X, MENU_Y, MENU_WIDTH, MENU_HEIGHT, ST77XX_BLACK);
+    _tft.drawRect(MENU_FRAME_X, MENU_FRAME_Y, MENU_FRAME_WIDTH, MENU_FRAME_HEIGHT, MENU_FRAME_COLOR);
+    _tft.fillRect(MENU_X, MENU_Y, MENU_WIDTH, MENU_HEIGHT, MENU_BACKGROUND_COLOR);
+    _menu->refreshNeeded = true;
 
-    for(int i = 0; i < _menu->numItems; i++) {
-        MenuItem& item = _menu->menuItems[i];
-        if(item.type == MENU_ITEM_SELECT) {
-            MenuItemSelect* selectItem = static_cast<MenuItemSelect*>(item);
-            const char* valueStr = selectItem->getValueString();
-            displaySelectMenuItem(i, selectItem->title, valueStr, (i == _model->menuSelectedIndex));
-        } else if(item.type == MENU_ITEM_NUMBER) {
-            MenuItemNumber* numberItem = static_cast<MenuItemNumber*>(item);
-            displayNumberMenuItem(i, numberItem->title, numberItem->value, numberItem->minValue, numberItem->maxValue, (i == _model->menuSelectedIndex));
+    refreschMenuContent();
+}
+
+void Display::clearMenuArea()
+{
+    _tft.fillRect(MENU_FRAME_X, MENU_FRAME_Y, MENU_FRAME_WIDTH, MENU_FRAME_HEIGHT, MENU_BACKGROUND_COLOR);
+}
+
+void Display::refreschMenuContent()
+{
+    if (_menu->refreshNeeded)
+    {
+        _menu->refreshNeeded = false;
+        for (int i = 0; i < MENU_NUM_ITEMS; i++)
+        {
+            MenuItem *item = _menu->menuItems[i];
+            int selectedIndex = _menu->selectedIndex;
+            if (item->type == MENU_ITEM_TYPE_SELECT)
+            {
+                MenuItemSelect *selectItem = static_cast<MenuItemSelect *>(item);
+                //const char *valueStr = selectItem->options[selectItem->currentValue].text;
+                displaySelectMenuItem(i, selectItem->title, selectItem->valueString(), (i == selectedIndex));
+            }
+            else if (item->type == MENU_ITEM_TYPE_NUMBER)
+            {
+                MenuItemNumber *numberItem = static_cast<MenuItemNumber *>(item);
+                displayNumberMenuItem(i, numberItem->title, numberItem->currentValue, numberItem->minValue, numberItem->maxValue, (i == selectedIndex));
+            }
         }
     }
 }
 
 void Display::displaySelectMenuItem(int index, const char *title, const char *value, bool selected)
 {
-    _tft.setCursor(MENU_X + 5, MENU_Y + 10 + index * 15);
+    _tft.setCursor(MENU_ITEM_X, MENU_ITEM_Y + index * 15);
     _tft.setTextSize(1);
-    _tft.setTextColor(selected ? ST7735_WHITE : GRAY, ST7735_BLACK);
+    _tft.setTextColor(selected ? MENU_ITEM_COLOR_ACTIVE : MENU_ITEM_COLOR_INACTIVE, MENU_BACKGROUND_COLOR);
     _tft.print(title);
     _tft.print(": ");
     _tft.print(value);
 }
 
-
-void Display::displayNumberMenuItem(int index, const char* title, int value, int minValue, int maxValue, bool selected)
+void Display::displayNumberMenuItem(int index, const char *title, int value, int minValue, int maxValue, bool selected)
 {
-    _tft.setCursor(MENU_X + 5, MENU_Y + 10 + index * 15);
+    _tft.setCursor(MENU_ITEM_X, MENU_ITEM_Y + index * 15);
     _tft.setTextSize(1);
-    _tft.setTextColor(selected ? ST7735_WHITE : GRAY, ST7735_BLACK);
+    _tft.setTextColor(selected ? MENU_ITEM_COLOR_ACTIVE : MENU_ITEM_COLOR_INACTIVE, MENU_BACKGROUND_COLOR);
     _tft.print(title);
     _tft.print(": ");
     _tft.print(value);

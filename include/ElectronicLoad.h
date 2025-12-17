@@ -40,22 +40,16 @@ struct ElectronicLoadModel
     boolean on;
     uint8_t protection = PROTECTION_NONE;
     uint8_t updatedFlags;
-    uint8_t mode = CC_MODE;
+    //uint8_t mode = CC_MODE;
     uint16_t runtimeInMillis = 0;
     uint32_t totalEnergyInMilliwatMillis = 0;
-    boolean menuActive = false;
-    
-};
-
-struct MenuData
-{
-    uint8_t mode = CC_MODE;
+    boolean menuActive = false;    
 };
 
 class ElectronicLoad
 {
 public:
-    ElectronicLoad(ElectronicLoadModel *model);
+    ElectronicLoad(ElectronicLoadModel * model, ElectronicLoadSettings * settings);
     void setVoltageAndCurrent(uint16_t voltageInMillis, uint16_t currentInMillis);
     void setTemperature(uint8_t temperature);
 
@@ -73,6 +67,7 @@ public:
 
 private:
     ElectronicLoadModel *_model;
+    ElectronicLoadSettings * _settings;
     uint32_t _startTimeinMillis = 0;
     void computePower();
     void computeResistance();
