@@ -14,6 +14,7 @@
 #include "Configuration.hh"
 #include "FunDriver.hh"
 #include "Menu.hh"
+#include "Common.hh"
 
 
 
@@ -53,14 +54,14 @@ Measure measure(&ads);
 Display display(&loadModel, &menu, &settings);
 FunDriver funDriver;
 
+UserInputHandler* userInputHandler = &electronicLoad;
+
 void rotate() {
   unsigned char result = rotary.process();
   if (result == DIR_CW) {
-    menu.visible ? menu.onRotateRight() :
-    electronicLoad.onRotateRight();
+    userInputHandler->onRotateRight();
   } else if (result == DIR_CCW) {
-    menu.visible ? menu.onRotateLeft() :
-    electronicLoad.onRotateLeft();
+    userInputHandler->onRotateLeft();
   }
 }
 
@@ -127,17 +128,20 @@ void loop()
 
   if(keyboard.keyPressed()) {
     uint8_t key = keyboard.getKey();
+    userInputEvent |= key;
     
     if(key & LEFT_BTN){
-      electronicLoad.onButtonLeft();
+      userInputHandler->onButtonLeft();
     } else if(key & RIGHT_BTN){
-      electronicLoad.onButtonRight();
+      userInputHandler->onButtonRight();
     } else if(key & ON_OFF_BTN){
-      electronicLoad.onButtonOnOff();      
+      userInputHandler->onButtonOnOff();      
     } else if(key & ENC_BTN){
-      electronicLoad.onEncoderPress();
+      userInputHandler->onEncoderPress();
     }
   }
+  processUserInputEvents();
   display.update();
+  
 }
 

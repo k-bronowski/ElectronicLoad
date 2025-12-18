@@ -22,6 +22,8 @@
 #define LEFT_BTN (1 << 1) // A1  PC1
 #define ON_OFF_BTN (1 << 2) // A2  PC2
 #define ENC_BTN (1 << 3) // A3  PC3
+#define ENC_LEFT (1 << 4) // Virtually not used
+#define ENC_RIGHT (1 << 5) // Virtually not used
 
 // Thermistor parameters for NTC 100k thermistor (optimized for 25-120°C range)
 #define THERMISTOR_NOMINAL 100000 // resistance at 25 degrees C (100kΩ)

@@ -105,7 +105,7 @@ public:
     const int maxValue;
 };
 
-class Menu
+class Menu: public UserInputHandler
 {
 public:
     Menu(ElectronicLoadSettings * settings);
@@ -123,9 +123,9 @@ public:
 
     void open();
     void close();
-    void onRotateLeft();
-    void onRotateRight();
-    void onEncoderPress();
+    // void onRotateLeft();
+    // void onRotateRight();
+    // void onEncoderPress();
 
 private:
     ElectronicLoadSettings * _settings;

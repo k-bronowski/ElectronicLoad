@@ -46,19 +46,19 @@ struct ElectronicLoadModel
     boolean menuActive = false;    
 };
 
-class ElectronicLoad
+class ElectronicLoad : public UserInputHandler
 {
 public:
     ElectronicLoad(ElectronicLoadModel * model, ElectronicLoadSettings * settings);
     void setVoltageAndCurrent(uint16_t voltageInMillis, uint16_t currentInMillis);
     void setTemperature(uint8_t temperature);
 
-    void onRotateLeft();
-    void onRotateRight();
-    void onButtonLeft();
-    void onButtonRight();
-    void onButtonOnOff();
-    void onEncoderPress();
+    // void onRotateLeft();
+    // void onRotateRight();
+    // void onButtonLeft();
+    // void onButtonRight();
+    // void onButtonOnOff();
+    // void onEncoderPress();
     void on();
     void off();
     void toggle();
