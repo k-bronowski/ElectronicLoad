@@ -37,5 +37,22 @@
 #define MAX_POWER_MILLS 151000  // Maximum power in milliwatts
 #define MAX_TEMPERATURE 90          // Maximum temperature in Celsius
 
+// Color definitions
+#define BLACK 0x0000
+#define BLUE 0x001F
+#define RED 0xF800
+#define GREEN 0x07E0
+#define CYAN 0x07FF
+#define MAGENTA 0xF81F
+#define YELLOW 0xFFE0
+#define WHITE 0xFFFF
+#define GRAY 0x7BEF
+#define DARKGRAY 0x8410
+#define DARKESTGRAY 0x4208
+#define LIGHTGRAY 0xC618
+
+#define DISPALY_WIDTH 160
+#define DISPLAY_HEIGHT 128
+
 
 #endif

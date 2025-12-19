@@ -1,30 +1,26 @@
 #include "Menu.hh"
 
-Menu::Menu(ElectronicLoadSettings * settings) : _settings(settings) {
-    // Constructor body can be empty or used for additional initialization if needed
-}
 
 void Menu::open() {
-    visible = true;
-    refreshNeeded = true;
+	opened = true;
+	// ...opcjonalne inicjalizacje stanu menu...
 }
 
 void Menu::close() {
-    visible = false;
-    refreshNeeded = true;
+	opened = false;
 }
 
 void Menu::onRotateLeft() {
-    selectNextItem();
+    //selectNextItem();
 }
 
 void Menu::onRotateRight() {
-    selectPreviousItem();
+    //selectPreviousItem();
 }
 
 void Menu::onEncoderPress() {
-    editMode = !editMode;
-    refreshNeeded = true;
+    //editMode = !editMode;
+    //refreshNeeded = true;
 }
 
 void Menu::selectPreviousItem() {

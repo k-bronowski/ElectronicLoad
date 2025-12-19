@@ -1,22 +1,22 @@
 #include "ElectronicLoad.h"
 
-ElectronicLoad::ElectronicLoad(ElectronicLoadModel * model, ElectronicLoadSettings * settings)
-{
-    _model = model;
-    _settings = settings;
-    _model->voltageInMills = 0;
-    _model->currentInMills = 0;
-    _model->power = 0;
-    _model->resistance = 0;
-    _model->temperature = 0;
-    _model->value = 0;
-    _model->maxValue = MAX_CURRENT_MILLS;
-    _model->delta = 10;
-    _model->updatedFlags = UPDATED_ALL_FLAGS;
+// ElectronicLoad::ElectronicLoad(ElectronicLoadModel * model, ElectronicLoadSettings * settings)
+// {
+//     _model = model;
+//     _settings = settings;
+//     // _model->voltageInMills = 0;
+//     // _model->currentInMills = 0;
+//     // _model->power = 0;
+//     // _model->resistance = 0;
+//     // _model->temperature = 0;
+//     // _model->value = 0;
+//     // _model->maxValue = MAX_CURRENT_MILLS;
+//     // _model->delta = 10;
+//     // _model->updatedFlags = UPDATED_ALL_FLAGS;
 
-    pinMode(OFF_PIN, OUTPUT);
-    digitalWrite(OFF_PIN, LOW);
-}
+//     pinMode(OFF_PIN, OUTPUT);
+//     digitalWrite(OFF_PIN, LOW);
+// }
 
 void ElectronicLoad::setVoltageAndCurrent(uint16_t voltageInMillis, uint16_t currentInMillis)
 {
@@ -203,26 +203,26 @@ void ElectronicLoad::onEncoderPress()
         return;
     }
 
-
-    if (!_model->menuActive)
-    {
-        menuOn();
+    if(!_menu->opened) {
+        _menu->open();
+        return;
     } else {
-        menuOff();
+        _menu->close();
+        _model->updatedFlags |= UPDATED_ALL_FLAGS;
     }
 }
 
-void ElectronicLoad::menuOn()
-{
-    _model->menuActive = true;
-}
-
-void ElectronicLoad::menuOff()
-{
-    _model->menuActive = false;
-    _model->updatedFlags |= UPDATED_ALL_FLAGS;
-}
-
+//void ElectronicLoad::menuOn()
+//{
+//    _model->menuActive = true;
+//}
+//
+//void ElectronicLoad::menuOff()
+//{
+//    _model->menuActive = false;
+//    _model->updatedFlags |= UPDATED_ALL_FLAGS;
+//}
+//
 void ElectronicLoad::toggelMode()
 {
     switch (_settings->mode)

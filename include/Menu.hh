@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 #include "Configuration.hh"
+#include "MenuView.h"
 
 // MenuOption jako struct — zachowuje pole .text i pozwala na implicit conversion do const char*
 #define NUM_SETTINGS 4
@@ -105,14 +106,14 @@ public:
     const int maxValue;
 };
 
-class Menu: public UserInputHandler
+class Menu
 {
 public:
-    Menu(ElectronicLoadSettings * settings);
+    Menu(ElectronicLoadSettings * settings, MenuView* menuView): _settings(settings), _menuView(menuView) {};
     int selectedIndex = 0;
     boolean refreshNeeded = true;
     boolean editMode = false;
-    boolean visible = false;
+    boolean opened = false;
 
     // tablica wskaźników na elementy menu
     MenuItem *menuItems[MENU_NUM_ITEMS] = {
@@ -123,12 +124,13 @@ public:
 
     void open();
     void close();
-    // void onRotateLeft();
-    // void onRotateRight();
-    // void onEncoderPress();
+    void onRotateLeft();
+    void onRotateRight();
+    void onEncoderPress();
 
 private:
     ElectronicLoadSettings * _settings;
+    MenuView* _menuView;
     void selectNextItem();
     void selectPreviousItem();
 };

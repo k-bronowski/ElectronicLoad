@@ -2,7 +2,7 @@
 #define CURRENT_DRIVER_H
 #include <Arduino.h>
 #include <Adafruit_MCP4725.h> // DAC library
-#include "ElectronicLoad.h"
+#include "ElectronicLoadModel.hh"
 
 
 class CurrentDriver {
