@@ -7,10 +7,10 @@
 #include "Menu.hh"
 #include "CurrentDriver.h"
 #include "Menu.hh"
-#include "Display.h"
 #include "Measure.hh"
 #include "FunDriver.hh"
 #include "CurrentDriver.h"
+#include "ElectronicLoadView.hh"
 
 #define DELTA_MIN 1   // Minimum delta in mA
 #define DELTA_MAX 1000 // Maximum delta in mA
@@ -33,18 +33,16 @@ public:
     ElectronicLoad(
 
         ElectronicLoadModel * model, 
-        ElectronicLoadSettings * settings,
         CurrentDriver * currentDriver,
         Measure * measure,
-        Display * display,
+        ElectronicLoadView * view,
         FunDriver * funDriver,
         Menu * menu
 
     ) : _model(model), 
-        _settings(settings),
         _currentDriver(currentDriver),
         _measure(measure),
-        _display(display),
+        _view(view),
         _funDriver(funDriver),
         _menu(menu)
 
@@ -72,10 +70,9 @@ public:
 
 private:
     ElectronicLoadModel *_model;
-    ElectronicLoadSettings * _settings;
     CurrentDriver * _currentDriver;
     Measure * _measure;
-    Display * _display;
+    ElectronicLoadView * _view;
     FunDriver * _funDriver;
     Menu * _menu;
 
@@ -93,10 +90,7 @@ private:
     void setConstantResistanceMode();
     void computeRuntime();
     void computeTotalEnergy();
-    void menuOn();
-    void menuOff();
-
-    
+    void menuOn();    
 };
 
 #endif // ELECTRONICLOAD_H

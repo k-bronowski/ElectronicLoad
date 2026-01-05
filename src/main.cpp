@@ -8,7 +8,6 @@
 #include "TimerOne.h"
 #include "Keyboard.h"
 #include "ElectronicLoad.h"
-#include "Display.h"
 #include "CurrentDriver.h"
 #include "Measure.hh"
 #include "Configuration.hh"
@@ -16,6 +15,9 @@
 #include "Menu.hh"
 #include "MenuView.h"
 #include "ElectronicLoadModel.hh"
+#include "ElectronicLoadView.hh"
+
+ElectronicLoadModel electronicLoadModel;
 
 #define BUTTONS_MASK (LEFT_BTN | RIGHT_BTN | ON_OFF_BTN | ENC_BTN) // Mask for buttons connected to PC0-PC3
 #define BUTTONS_PORT PORTC
@@ -51,16 +53,15 @@ Rotary rotary = Rotary(ENC_CLK, ENC_DT);
 volatile bool encoderChanged = false; // Flag indicating encoder change
 Keyboard keyboard(&BUTTONS_PIN, &BUTTONS_DDR, &BUTTONS_PORT, BUTTONS_MASK);
 
-ElectronicLoadSettings settings;
 MenuView menuView(&display);
-Menu menu(&settings, &menuView);
+Menu menu(&menuView, &electronicLoadModel);
 
 CurrentDriver currentDriver(&dac, &electronicLoadModel);
 Measure measure(&ads);
-Display electronicLoadView(&electronicLoadModel, &menu, &settings, &display);
+ElectronicLoadView electronicLoadView(&electronicLoadModel, &display);
 FunDriver funDriver;
 
-ElectronicLoad electronicLoad(&electronicLoadModel, &settings, &currentDriver, &measure, &electronicLoadView, &funDriver, &menu);
+ElectronicLoad electronicLoad(&electronicLoadModel, &currentDriver, &measure, &electronicLoadView, &funDriver, &menu);
 
 void rotate()
 {
@@ -77,27 +78,14 @@ void rotate()
 
 boolean on = false;
 
-// void oneSecondTick(uint32_t counter)
-// {
-
-// }
-
 uint32_t volatile counter = 0;
 void oneMilliSecondTick()
 {
   Keyboard::isr();
-  // counter++;
-  // if(counter >= 1000) {
-  //   oneSecondTick(counter);
-  //   counter = 0;
-
-  // }
 }
 
 void setup()
 {
-  // setupEncoder();
-
   pinMode(ENC_CLK, INPUT);
   pinMode(TRIGGER_PIN, INPUT);
   delay(100); // Wait for power to stabilize
@@ -115,7 +103,7 @@ void setup()
   // ads.begin(0x48, &Wire); // Initialize the ADS1115 with the default I2C address 0x48
   currentDriver.begin();
   measure.begin();
-  display.begin();
+  electronicLoadView.begin();
   funDriver.begin();
   funDriver.testFun();
 
@@ -158,5 +146,5 @@ void loop()
       electronicLoad.onEncoderPress();
     }
   }
-  electronicLoadView.update();
+  electronicLoad.process();
 }

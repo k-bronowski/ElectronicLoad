@@ -30,15 +30,13 @@ class MenuView
 {
 public:
     MenuView(Adafruit_ST7735 * tft) : _tft(tft) {}
-    void begin();
-    void update();
+    void displayMenu();
+    void refreschMenuContent();
+    void clearMenuArea();
 
 private:
     Adafruit_ST7735 *_tft;
-    void displayMenu();
-
-    void refreschMenuContent();
-    void clearMenuArea();
+    
     void displaySelectMenuItem(int index, const char *title, const char *value, bool selected);
     void displayNumberMenuItem(int index, const char *title, int value, int minValue, int maxValue, bool selected);
 };

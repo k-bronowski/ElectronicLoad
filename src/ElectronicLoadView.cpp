@@ -1,72 +1,53 @@
-#include "Display.h"
 #include "Menu.hh"
 #include "ElectronicLoadModel.hh"
+#include "ElectronicLoadView.hh"
 
 #define UPDATE_INTERVAL 500 // Update interval in milliseconds
 
 
 
-void Display::begin()
+void ElectronicLoadView::begin()
 {
-
-    
-    update();
+        
+    redraw();
 }
 
-void Display::update()
+void ElectronicLoadView::redraw()
 {
-    // if (_model->menuActive && !_menuVisible)
-    // {
-    //     _menuVisible = true;
-    //     displayMenu();
-    //     return;
-    // }
-    // if (_model->menuActive && _menuVisible)
-    // {
-    //     refreschMenuContent();
-    //     return;
-    // }
 
-    // if (!_model->menuActive && _menuVisible)
-    // {
-    //     _menuVisible = false;
-    //     clearMenuArea();
-    //     return;
-    // }
-
-    if (_model->updatedFlags && UPDATED_LAYOUT)
+    if (toUpdateFlags && UPDATE_LAYOUT)
     {
-        _model->updatedFlags &= ~UPDATED_LAYOUT;
+        toUpdateFlags &= ~UPDATE_LAYOUT;
         drawLayout();
     }
 
-    if (_model->updatedFlags && UPDATED_CURSOR)
+    if (toUpdateFlags && UPDATE_CURSOR)
     {
-        _model->updatedFlags &= ~UPDATED_CURSOR;
+        toUpdateFlags &= ~UPDATE_CURSOR;
         displayCursor();
     }
 
-    if (_model->updatedFlags && UPDATED_VALUE)
+    if (toUpdateFlags && UPDATE_VALUE)
     {
-        _model->updatedFlags &= ~UPDATED_VALUE;
+        toUpdateFlags &= ~UPDATE_VALUE;
         displaySetCurrentValue();
     }
 
-    if (_model->updatedFlags && UPDATED_PROTECTION)
+    if (toUpdateFlags && UPDATE_PROTECTION)
     {
-        _model->updatedFlags &= ~UPDATED_PROTECTION;
+        toUpdateFlags &= ~UPDATE_PROTECTION;
         displayProtectionStatus();
     }
 
-    if (_model->updatedFlags && UPDATED_ON_OFF)
+    if (toUpdateFlags && UPDATE_ON_OFF)
     {
-        _model->updatedFlags &= ~UPDATED_ON_OFF;
+        toUpdateFlags &= ~UPDATE_ON_OFF;
         displayOnOffStatus();
     }
 
-    if (_model->updatedFlags && UPDATED_MODE_STATUS)
+    if (toUpdateFlags && UPDATE_MODE_STATUS)
     {
-        _model->updatedFlags &= ~UPDATED_MODE_STATUS;
+        toUpdateFlags &= ~UPDATE_MODE_STATUS;
         displayModeStatus();
     }
 
@@ -101,7 +82,7 @@ void Display::update()
     // _tft->print(" mWh");
 }
 
-void Display::drawLayout()
+void ElectronicLoadView::drawLayout()
 {
 
     // Draw line:
@@ -135,7 +116,7 @@ void Display::drawLayout()
     _tft->print("C");
 }
 
-void Display::displayProtectionStatus()
+void ElectronicLoadView::displayProtectionStatus()
 {
     _tft->setTextSize(1);
     _tft->setCursor(115, 85);
@@ -161,12 +142,12 @@ void Display::displayProtectionStatus()
     }
 }
 
-void Display::displayModeStatus()
+void ElectronicLoadView::displayModeStatus()
 {
     _tft->setTextSize(2);
     _tft->setCursor(115, 60);
     _tft->setTextColor(ST7735_WHITE, ST7735_BLACK);
-    switch (_settings->mode)
+    switch (_model->mode)
     {
     case CC_MODE:
         _tft->print("CC");
@@ -180,23 +161,23 @@ void Display::displayModeStatus()
     }
 }
 
-void Display::displayVoltageValue()
+void ElectronicLoadView::displayVoltageValue()
 {
     displayValueWithUnit(_model->voltageInMills, "V", 0, 0, ST7735_YELLOW, 2);
 }
 
-void Display::displayCurrentValue()
+void ElectronicLoadView::displayCurrentValue()
 {
     displayValueWithUnit(_model->currentInMills, "A", 0, 20, ST7735_CYAN, 2);
 }
 
-void Display::displayPowerValue()
+void ElectronicLoadView::displayPowerValue()
 {
     // Zakładając, że power jest w mW
     displayValueWithUnit(_model->power, "W", 0, 40, ST7735_MAGENTA, 2);
 }
 
-void Display::displayResistanceValue()
+void ElectronicLoadView::displayResistanceValue()
 {
     // Zakładając, że resistance jest w mΩ
     if (_model->currentInMills > 0)
@@ -212,12 +193,12 @@ void Display::displayResistanceValue()
     }
 }
 
-void Display::displayTotalEnergyValue()
+void ElectronicLoadView::displayTotalEnergyValue()
 {
     displayValueWithUnit(_model->totalEnergyInMilliwatMillis / 3600, "Wh", 0, 80, ST7735_ORANGE, 1);
 }
 
-void Display::displayRuntimeValue()
+void ElectronicLoadView::displayRuntimeValue()
 {
     // Wyświetlanie czasu w formacie HH:MM:SS
     uint32_t seconds = _model->runtimeInMillis / 1000;
@@ -242,7 +223,7 @@ void Display::displayRuntimeValue()
     _tft->print(seconds);
 }
 
-void Display::displayTemperatureValue()
+void ElectronicLoadView::displayTemperatureValue()
 {
     _tft->setTextSize(1); // Set text size. Goes from 0 (the smallest) to 20 (very big)
     _tft->setCursor(127, 40);
@@ -252,19 +233,19 @@ void Display::displayTemperatureValue()
     _tft->print("T ");
 }
 
-void Display::displaySetCurrentValue()
+void ElectronicLoadView::displaySetCurrentValue()
 {
-    if (_settings->mode == CC_MODE)
+    if (_model->mode == CC_MODE)
         displayValueWithUnit(_model->value, "A", 0, 110, ST7735_WHITE, 2);
-    else if (_settings->mode == CP_MODE)
+    else if (_model->mode == CP_MODE)
         displayValueWithUnit(_model->value, "W", 0, 110, ST7735_WHITE, 2);
-    else if (_settings->mode == CR_MODE)
+    else if (_model->mode == CR_MODE)
     {
         displayValueWithUnit(_model->value, "\xEA", 0, 110, ST7735_WHITE, 2);
     }
 }
 
-void Display::displayCursor()
+void ElectronicLoadView::displayCursor()
 {
 #define DELTA_LINE_Y 126
 #define CHAR_WIDTH 10
@@ -302,7 +283,7 @@ void Display::displayCursor()
     }
 }
 
-void Display::displayOnOffStatus()
+void ElectronicLoadView::displayOnOffStatus()
 {
     _tft->setTextSize(2); // Set text size. Goes from 0 (the smallest) to 20 (very big)
     _tft->setCursor(115, 110);
@@ -318,7 +299,7 @@ void Display::displayOnOffStatus()
     }
 }
 
-void Display::displayValueWithUnit(uint32_t value, const char *unit, int x, int y, uint16_t color, int textSize)
+void ElectronicLoadView::displayValueWithUnit(uint32_t value, const char *unit, int x, int y, uint16_t color, int textSize)
 {
     uint32_t whole = value / 1000;   // Część całkowita
     uint32_t decimal = value % 1000; // Część dziesiętna

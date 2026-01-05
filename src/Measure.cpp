@@ -16,21 +16,24 @@ uint16_t Measure::getVoltageInMills()
 {
     _adc->setGain(GAIN_EIGHT); // 8x gain   +/- 0.512V  1 bit = 0.25mV
     long adcValue = max(_adc->readADC_Differential_2_3(), 0L); // Read from the fourth channel
-    //Serial.print("ADC Voltage Value: ");
-    //Serial.println(adcValue);
-    if(adcValue <= 1252){
-        return map(adcValue, 0, 1252, 0, 2000);
+    // Serial.print("ADC Voltage Value: ");
+    // Serial.println(adcValue);
+    if(adcValue <= FOR_05_V_VALUE){
+        return map(adcValue, FOR_0V_VALUE, FOR_05_V_VALUE, 0, 500);
     }
-    if(adcValue <= 3165){
-        return map(adcValue, 1252, 3165, 2000, 5000);
+    if(adcValue <= FOR_2V_VALUE){
+        return map(adcValue, FOR_05_V_VALUE, FOR_2V_VALUE, 500, 2000);
     }
-    if(adcValue <= 6345){
-        return map(adcValue, 3165, 6345, 5000, 10000);
+    if(adcValue <= FOR_5V_VALUE){
+        return map(adcValue, FOR_2V_VALUE, FOR_5V_VALUE, 2000, 5000);
     }
-    if(adcValue <= 13090){
-        return map(adcValue, 6345, 12705, 10000, 20000);
+    if(adcValue <= FOR_10V_VALUE){
+        return map(adcValue, FOR_5V_VALUE, FOR_10V_VALUE, 5000, 10000);
     }
-    return map(adcValue, 12705, 19072, 20000, 30000);
+    if(adcValue <= FOR_20V_VALUE){
+        return map(adcValue, FOR_10V_VALUE, FOR_20V_VALUE, 10000, 20000);
+    }
+    return map(adcValue, FOR_20V_VALUE, FOR_30V_VALUE, 20000, 30000);
 }
 
 uint16_t Measure::getCurrentInMills()
@@ -40,19 +43,19 @@ uint16_t Measure::getCurrentInMills()
     // Serial.print("ADC Current Value: ");
     // Serial.println(adcValue);
 
-    if(adcValue <= 3228){
-        return map(adcValue, 0, 3228, 0, 1000);
+    if(adcValue <= FOR_1A_VALUE){
+        return map(adcValue, 0, FOR_1A_VALUE, 0, 1000);
     }
-    if(adcValue <= 6463){
-        return map(adcValue, 3228, 6463, 1000, 2000);
+    if(adcValue <= FOR_2A_VALUE){
+        return map(adcValue, FOR_1A_VALUE, FOR_2A_VALUE, 1000, 2000);
     }
-    if(adcValue <= 10029){
-        return map(adcValue, 6463, 9802, 2000, 3000);
+    if(adcValue <= FOR_3A_VALUE){
+        return map(adcValue, FOR_2A_VALUE, FOR_3A_VALUE, 2000, 3000);
     }
-    if(adcValue <= 13448){
-        return map(adcValue, 9802, 13086, 3000, 4000);
+    if(adcValue <= FOR_4A_VALUE){
+        return map(adcValue, FOR_3A_VALUE, FOR_4A_VALUE, 3000, 4000);
     }
-    return map(adcValue, 13086, 16347, 4000, 5000);
+    return map(adcValue, FOR_4A_VALUE, FOR_5A_VALUE, 4000, 5000);
 }
 
 int Measure::getTemperature() {

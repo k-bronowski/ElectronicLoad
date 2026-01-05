@@ -67,11 +67,11 @@ void ElectronicLoad::computeTotalEnergy()
 
 void ElectronicLoad::computeSetCurrent()
 {
-    if (_settings->mode == CC_MODE)
+    if (_model->mode == CC_MODE)
     {
         _model->setCurrentInMills = _model->value;
     }
-    else if (_settings->mode == CP_MODE)
+    else if (_model->mode == CP_MODE)
     {
         if (_model->voltageInMills > 0)
         {
@@ -82,7 +82,7 @@ void ElectronicLoad::computeSetCurrent()
             _model->setCurrentInMills = 0;
         }
     }
-    else if (_settings->mode == CR_MODE)
+    else if (_model->mode == CR_MODE)
     {
         if (_model->resistance > 0)
         {
@@ -98,14 +98,14 @@ void ElectronicLoad::computeSetCurrent()
 void ElectronicLoad::onProtection(uint8_t protection)
 {
     _model->protection = protection;
-    _model->updatedFlags |= UPDATED_PROTECTION;
+    _view->updateProtectionStatus();
     off();
 }
 
 void ElectronicLoad::offProtection()
 {
     _model->protection = PROTECTION_NONE;
-    _model->updatedFlags |= UPDATED_PROTECTION;
+    _view->updateProtectionStatus();
 }
 
 void ElectronicLoad::setTemperature(uint8_t temperature)
@@ -136,29 +136,54 @@ void ElectronicLoad::computeResistance()
 
 void ElectronicLoad::onRotateLeft()
 {
+    if(_menu->opened) {
+        _menu->onRotateLeft();
+        return;
+    }
+
     _model->value = max(0, _model->value - _model->delta); // Decrease set current by delta
-    _model->updatedFlags |= UPDATED_VALUE;
+    _view->updateValue();
 }
 
 void ElectronicLoad::onRotateRight()
 {
+    if(_menu->opened) {
+        _menu->onRotateRight();
+        return;
+    }
+
     _model->value = min(_model->maxValue, _model->value + _model->delta); // Increase set current by delta, max 20A
-    _model->updatedFlags |= UPDATED_VALUE;
+    _view->updateValue();
 }
 void ElectronicLoad::onButtonLeft()
 {
+    if(_menu->opened) {
+        _menu->onButtonLeft();
+        return;
+    }
+
     _model->delta = min(DELTA_MAX, _model->delta * 10);
-    _model->updatedFlags |= UPDATED_CURSOR;
+    _view->updateCursor();
 }
 
 void ElectronicLoad::onButtonRight()
 {
+    if(_menu->opened) {
+        _menu->onButtonRight();
+        return;
+    }
+
     _model->delta = max(DELTA_MIN, _model->delta / 10);
-    _model->updatedFlags |= UPDATED_CURSOR;
+    _view->updateCursor();
 }
 
 void ElectronicLoad::onButtonOnOff()
 {
+    if(_menu->opened) {
+        _menu->onButtonOnOff();
+        return;
+    }
+
     if (_model->protection != PROTECTION_NONE)
     {
         offProtection();
@@ -172,7 +197,7 @@ void ElectronicLoad::onButtonOnOff()
 void ElectronicLoad::on()
 {
     _model->on = true;
-    _model->updatedFlags |= UPDATED_ON_OFF;
+    _view->updateOnOffStatus();
     _startTimeinMillis = millis();
     _model->totalEnergyInMilliwatMillis = 0;
     digitalWrite(OFF_PIN, HIGH);
@@ -181,7 +206,7 @@ void ElectronicLoad::on()
 void ElectronicLoad::off()
 {
     _model->on = false;
-    _model->updatedFlags |= UPDATED_ON_OFF;
+    _view->updateOnOffStatus();
     digitalWrite(OFF_PIN, LOW);
 }
 
@@ -199,63 +224,74 @@ void ElectronicLoad::toggle()
 
 void ElectronicLoad::onEncoderPress()
 {
+    Serial.println("Encoder Press");
     if(_model->on) {
         return;
     }
 
-    if(!_menu->opened) {
-        _menu->open();
+    if(_menu->opened) {
+        _menu->onEncoderPress();
         return;
     } else {
-        _menu->close();
-        _model->updatedFlags |= UPDATED_ALL_FLAGS;
+        _menu->open();
+        _view->updateAll();
+        return;
     }
 }
 
-//void ElectronicLoad::menuOn()
-//{
-//    _model->menuActive = true;
-//}
-//
-//void ElectronicLoad::menuOff()
-//{
+void ElectronicLoad::menuOn()
+{
+   _menu->open();
+   _view->updateAll();
+}
+
+// void ElectronicLoad::menuOff()
+// {
 //    _model->menuActive = false;
 //    _model->updatedFlags |= UPDATED_ALL_FLAGS;
-//}
-//
-void ElectronicLoad::toggelMode()
-{
-    switch (_settings->mode)
-    {
-    case CC_MODE:
-        setConstantPowerMode();
-        break;
-    case CP_MODE:
-        setConstantResistanceMode();
-        break;
-    case CR_MODE:
-        setConstantCurrentMode();
-        break;
+// }
+
+// void ElectronicLoad::toggelMode()
+// {
+//     switch (_settings->mode)
+//     {
+//     case CC_MODE:
+//         setConstantPowerMode();
+//         break;
+//     case CP_MODE:
+//         setConstantResistanceMode();
+//         break;
+//     case CR_MODE:
+//         setConstantCurrentMode();
+//         break;
+//     }
+// }
+
+// void ElectronicLoad::setConstantCurrentMode()
+// {
+//     _settings->mode = CC_MODE;
+//     _model->maxValue = MAX_CURRENT_MILLS;
+//     _view->updateModeStatus();
+// }
+
+// void ElectronicLoad::setConstantPowerMode()
+// {
+//     _settings->mode = CP_MODE;
+//     _model->maxValue = MAX_POWER_MILLS;
+//     _view->updateModeStatus();
+// }
+
+// void ElectronicLoad::setConstantResistanceMode()
+// {
+//     _settings->mode = CR_MODE;
+//     _model->maxValue = MAX_VOLTAGE_MILLS; // Temporary, adjust as needed
+//     _view->updateModeStatus();
+// }
+
+void ElectronicLoad::process()
+{   if(_menu->opened) {
+        _menu->process();
+        return;
     }
-}
-
-void ElectronicLoad::setConstantCurrentMode()
-{
-    _settings->mode = CC_MODE;
-    _model->maxValue = MAX_CURRENT_MILLS;
-    _model->updatedFlags |= UPDATED_MODE_STATUS;
-}
-
-void ElectronicLoad::setConstantPowerMode()
-{
-    _settings->mode = CP_MODE;
-    _model->maxValue = MAX_POWER_MILLS;
-    _model->updatedFlags |= UPDATED_MODE_STATUS;
-}
-
-void ElectronicLoad::setConstantResistanceMode()
-{
-    _settings->mode = CR_MODE;
-    _model->maxValue = MAX_VOLTAGE_MILLS; // Temporary, adjust as needed
-    _model->updatedFlags |= UPDATED_MODE_STATUS;
+    _view->redraw();
 }
