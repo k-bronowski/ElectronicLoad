@@ -9,7 +9,7 @@ class CurrentDriver {
 public:
     CurrentDriver(Adafruit_MCP4725* dac, ElectronicLoadModel* model);
     void begin(int8_t address = 0x60);
-    void setCurrent(int16_t current_mA);
+    void setCurrent(int32_t current_mA);
     void off();
     void process();
 private:

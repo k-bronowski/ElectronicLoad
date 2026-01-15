@@ -18,6 +18,9 @@ uint16_t Measure::getVoltageInMills()
     long adcValue = max(_adc->readADC_Differential_2_3(), 0L); // Read from the fourth channel
     // Serial.print("ADC Voltage Value: ");
     // Serial.println(adcValue);
+    if(adcValue < 0){
+        return 0;
+    }
     if(adcValue <= FOR_05_V_VALUE){
         return map(adcValue, FOR_0V_VALUE, FOR_05_V_VALUE, 0, 500);
     }
@@ -43,6 +46,9 @@ uint16_t Measure::getCurrentInMills()
     // Serial.print("ADC Current Value: ");
     // Serial.println(adcValue);
 
+    if(adcValue < 0){
+        return 0;
+    }
     if(adcValue <= FOR_1A_VALUE){
         return map(adcValue, 0, FOR_1A_VALUE, 0, 1000);
     }

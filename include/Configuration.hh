@@ -36,6 +36,7 @@
 #define MAX_CURRENT_MILLS 8100  // Maximum current in milliamps
 #define MAX_POWER_MILLS 151000  // Maximum power in milliwatts
 #define MAX_TEMPERATURE 90          // Maximum temperature in Celsius
+#define MAX_RESISTANCE 20000 // Maximum resistance in ohms 20kΩ
 
 // Color definitions
 #define BLACK 0x0000

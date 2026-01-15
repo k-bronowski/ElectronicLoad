@@ -21,19 +21,19 @@
 void ElectronicLoad::setVoltageAndCurrent(uint16_t voltageInMillis, uint16_t currentInMillis)
 {
     _model->voltageInMills = voltageInMillis;
-    _model->currentInMills = _model->on ? currentInMillis : 0;
+    _model->currentInMills = _model->state == STATE_ON ? currentInMillis : 0;
     computePower();
     if (_model->voltageInMills > MAX_VOLTAGE_MILLS)
     {
-        onProtection(OVER_VOLTAGE_PROTECTION);
+        onProtection(STATE_OVP);
     }
     if (_model->currentInMills > MAX_CURRENT_MILLS)
     {
-        onProtection(OVER_CURRENT_PROTECTION);
+        onProtection(STATE_OCP);
     }
     if (_model->power > MAX_POWER_MILLS)
     {
-        onProtection(OVER_POWER_PROTECTION);
+        onProtection(STATE_OPP);
     }
 
     computeResistance();
@@ -44,10 +44,11 @@ void ElectronicLoad::setVoltageAndCurrent(uint16_t voltageInMillis, uint16_t cur
 
 void ElectronicLoad::computeRuntime()
 {
-    if (_model->on)
+    if (_model->state == STATE_ON)
     {
-        _model->runtimeInMillis = millis() - _startTimeinMillis;
+        _model->runtimeInMillis += millis() - _startTimeinMillis;
     }
+    _startTimeinMillis = millis();
 }
 
 void ElectronicLoad::computeTotalEnergy()
@@ -55,12 +56,12 @@ void ElectronicLoad::computeTotalEnergy()
     static uint32_t lastTime = millis();
     uint32_t currentTime = millis();
     uint32_t deltaTime = currentTime - lastTime;
-    if (deltaTime >= 1000 && _model->on)
+    if (deltaTime >= 1000 && _model->state == STATE_ON)
     { // This function can be used to compute total if needed separately{
         lastTime = currentTime;
-        if (_model->on)
+        if (_model->state == STATE_ON)
         {
-            _model->totalEnergyInMilliwatMillis +=  (_model->power * deltaTime) /1000;
+            _model->totalEnergyInMilliwatMillis += (_model->power * deltaTime) / 1000;
         }
     }
 }
@@ -75,7 +76,7 @@ void ElectronicLoad::computeSetCurrent()
     {
         if (_model->voltageInMills > 0)
         {
-            _model->setCurrentInMills = (_model->value * 1000UL) / _model->voltageInMills;
+            _model->setCurrentInMills = (_model->value * 1000L) / _model->voltageInMills;
         }
         else
         {
@@ -84,9 +85,9 @@ void ElectronicLoad::computeSetCurrent()
     }
     else if (_model->mode == CR_MODE)
     {
-        if (_model->resistance > 0)
+        if (_model->value > 0)
         {
-            _model->setCurrentInMills = (_model->voltageInMills * 1000UL) / _model->resistance;
+            _model->setCurrentInMills = (_model->voltageInMills) / _model->value;
         }
         else
         {
@@ -97,23 +98,31 @@ void ElectronicLoad::computeSetCurrent()
 
 void ElectronicLoad::onProtection(uint8_t protection)
 {
-    _model->protection = protection;
-    _view->updateProtectionStatus();
     off();
+    _model->state = protection;
+    _model->changes |= STATE_CHANGED;
+    //_view->updateOnOffStatus();
+
+    // if(_model->protection != PROTECTION_NONE) {
+    //     return; // Already in protection
+    // }
+    // _model->protection = protection;
+    // _view->updateProtectionStatus();
+    // off();
 }
 
-void ElectronicLoad::offProtection()
-{
-    _model->protection = PROTECTION_NONE;
-    _view->updateProtectionStatus();
-}
+// void ElectronicLoad::offProtection()
+// {
+//     _model->protection = PROTECTION_NONE;
+//     _view->updateProtectionStatus();
+// }
 
 void ElectronicLoad::setTemperature(uint8_t temperature)
 {
     _model->temperature = temperature;
     if (temperature > MAX_TEMPERATURE)
     {
-        onProtection(OVER_TEMPERATURE_PROTECTION);
+        onProtection(STATE_OTP);
     }
 }
 
@@ -136,160 +145,131 @@ void ElectronicLoad::computeResistance()
 
 void ElectronicLoad::onRotateLeft()
 {
-    if(_menu->opened) {
+    if (_menu->opened)
+    {
         _menu->onRotateLeft();
         return;
     }
 
-    _model->value = max(0, _model->value - _model->delta); // Decrease set current by delta
-    _view->updateValue();
+    _model->value = max(_model->minValue, _model->value - _model->delta); // Decrease set current by delta
+    _model->changes |= VALUE_CHANGED;
+
+
+    //_view->updateValue();
 }
 
 void ElectronicLoad::onRotateRight()
 {
-    if(_menu->opened) {
+    if (_menu->opened)
+    {
         _menu->onRotateRight();
         return;
     }
 
     _model->value = min(_model->maxValue, _model->value + _model->delta); // Increase set current by delta, max 20A
-    _view->updateValue();
+    _model->changes |= VALUE_CHANGED;
+    //_view->updateValue();
 }
 void ElectronicLoad::onButtonLeft()
 {
-    if(_menu->opened) {
+    if (_menu->opened)
+    {
         _menu->onButtonLeft();
         return;
     }
 
     _model->delta = min(DELTA_MAX, _model->delta * 10);
-    _view->updateCursor();
+    _model->changes |= CURSOR_CHANGED;
+    //_view->updateCursor();
 }
 
 void ElectronicLoad::onButtonRight()
 {
-    if(_menu->opened) {
+    if (_menu->opened)
+    {
         _menu->onButtonRight();
         return;
     }
 
     _model->delta = max(DELTA_MIN, _model->delta / 10);
-    _view->updateCursor();
+    _model->changes |= CURSOR_CHANGED;
+    //_view->updateCursor();
 }
 
 void ElectronicLoad::onButtonOnOff()
 {
-    if(_menu->opened) {
+    if (_menu->opened)
+    {
         _menu->onButtonOnOff();
         return;
     }
 
-    if (_model->protection != PROTECTION_NONE)
+    switch (_model->state)
     {
-        offProtection();
-    }
-    else
-    {
-        toggle();
-    }
-}
-
-void ElectronicLoad::on()
-{
-    _model->on = true;
-    _view->updateOnOffStatus();
-    _startTimeinMillis = millis();
-    _model->totalEnergyInMilliwatMillis = 0;
-    digitalWrite(OFF_PIN, HIGH);
-}
-
-void ElectronicLoad::off()
-{
-    _model->on = false;
-    _view->updateOnOffStatus();
-    digitalWrite(OFF_PIN, LOW);
-}
-
-void ElectronicLoad::toggle()
-{
-    if (_model->on)
-    {
-        off();
-    }
-    else
-    {
+    case STATE_OFF:
         on();
+        break;
+    case STATE_ON:
+    case STATE_PAUSE:        
+    case STATE_OCP:
+    case STATE_OVP:
+    case STATE_OPP:
+    case STATE_OTP:
+        off();
+        break;        
     }
 }
 
 void ElectronicLoad::onEncoderPress()
 {
-    Serial.println("Encoder Press");
-    if(_model->on) {
-        return;
-    }
-
-    if(_menu->opened) {
+    if (_menu->opened)
+    {
         _menu->onEncoderPress();
         return;
-    } else {
+    }
+
+    switch(_model->state) {
+    case STATE_OFF: 
         _menu->open();
-        _view->updateAll();
-        return;
+        _model->changes = ALL_CHANGED;
+        break;
+    case STATE_ON:
+        pause();
+        break;
+    case STATE_PAUSE:
+        on();
+        break;
     }
 }
 
-void ElectronicLoad::menuOn()
+void ElectronicLoad::on()
 {
-   _menu->open();
-   _view->updateAll();
+    _model->state = STATE_ON;
+    _model->changes |= STATE_CHANGED;
+    _startTimeinMillis = millis();
+    _model->totalEnergyInMilliwatMillis = 0;
+    digitalWrite(OFF_PIN, HIGH);
+    
 }
 
-// void ElectronicLoad::menuOff()
-// {
-//    _model->menuActive = false;
-//    _model->updatedFlags |= UPDATED_ALL_FLAGS;
-// }
+void ElectronicLoad::off()
+{
+    _model->state = STATE_OFF;
+    _model->changes |= STATE_CHANGED;
+    digitalWrite(OFF_PIN, LOW);
+}
 
-// void ElectronicLoad::toggelMode()
-// {
-//     switch (_settings->mode)
-//     {
-//     case CC_MODE:
-//         setConstantPowerMode();
-//         break;
-//     case CP_MODE:
-//         setConstantResistanceMode();
-//         break;
-//     case CR_MODE:
-//         setConstantCurrentMode();
-//         break;
-//     }
-// }
-
-// void ElectronicLoad::setConstantCurrentMode()
-// {
-//     _settings->mode = CC_MODE;
-//     _model->maxValue = MAX_CURRENT_MILLS;
-//     _view->updateModeStatus();
-// }
-
-// void ElectronicLoad::setConstantPowerMode()
-// {
-//     _settings->mode = CP_MODE;
-//     _model->maxValue = MAX_POWER_MILLS;
-//     _view->updateModeStatus();
-// }
-
-// void ElectronicLoad::setConstantResistanceMode()
-// {
-//     _settings->mode = CR_MODE;
-//     _model->maxValue = MAX_VOLTAGE_MILLS; // Temporary, adjust as needed
-//     _view->updateModeStatus();
-// }
+void ElectronicLoad::pause()
+{
+    _model->state = STATE_PAUSE;
+    _model->changes |= STATE_CHANGED;
+    digitalWrite(OFF_PIN, LOW);
+}
 
 void ElectronicLoad::process()
-{   if(_menu->opened) {
+{
+    if (_menu->opened)
+    {
         _menu->process();
         return;
     }

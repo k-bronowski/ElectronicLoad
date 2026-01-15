@@ -15,18 +15,6 @@
 #define DELTA_MIN 1   // Minimum delta in mA
 #define DELTA_MAX 1000 // Maximum delta in mA
 
-
-
-
-
-
-
-
-
-
-
-
-
 class ElectronicLoad 
 {
 public:
@@ -63,9 +51,8 @@ public:
     void onEncoderPress();
     void on();
     void off();
-    void toggle();
+    void pause();
     void onProtection(uint8_t protection);
-    void offProtection();
     void process();
 
 private:
@@ -75,22 +62,14 @@ private:
     ElectronicLoadView * _view;
     FunDriver * _funDriver;
     Menu * _menu;
-
-
-
-
+    
     uint32_t _startTimeinMillis = 0;
     MenuOpenCallback onMenuOpenCallback = nullptr;
     void computePower();
     void computeResistance();
     void computeSetCurrent();
-    void toggelMode();
-    void setConstantCurrentMode();
-    void setConstantPowerMode();
-    void setConstantResistanceMode();
     void computeRuntime();
-    void computeTotalEnergy();
-    void menuOn();    
+    void computeTotalEnergy();   
 };
 
 #endif // ELECTRONICLOAD_H

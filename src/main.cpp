@@ -18,6 +18,7 @@
 #include "ElectronicLoadView.hh"
 
 ElectronicLoadModel electronicLoadModel;
+MenuModel menuModel;
 
 #define BUTTONS_MASK (LEFT_BTN | RIGHT_BTN | ON_OFF_BTN | ENC_BTN) // Mask for buttons connected to PC0-PC3
 #define BUTTONS_PORT PORTC
@@ -53,8 +54,8 @@ Rotary rotary = Rotary(ENC_CLK, ENC_DT);
 volatile bool encoderChanged = false; // Flag indicating encoder change
 Keyboard keyboard(&BUTTONS_PIN, &BUTTONS_DDR, &BUTTONS_PORT, BUTTONS_MASK);
 
-MenuView menuView(&display);
-Menu menu(&menuView, &electronicLoadModel);
+MenuView menuView(&display, &menuModel);
+Menu menu(&menuView, &electronicLoadModel, &menuModel);
 
 CurrentDriver currentDriver(&dac, &electronicLoadModel);
 Measure measure(&ads);

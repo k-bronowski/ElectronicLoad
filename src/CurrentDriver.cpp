@@ -12,7 +12,7 @@ void CurrentDriver::begin(int8_t address) {
     _dac->setVoltage(0, false); // Initialize DAC to 0V
 }
 
-void CurrentDriver::setCurrent(int16_t current_mA) {
+void CurrentDriver::setCurrent(int32_t current_mA) {
     int16_t dac_value = map(current_mA, 0, 8000, 95, 4095);
         _last_set_current_mA = current_mA;
         _dac->setVoltage(dac_value, false);
@@ -23,7 +23,7 @@ void CurrentDriver::off() {
 }
 
 void CurrentDriver::process() {
-    if(_model->on) {
+    if(_model->state == STATE_ON) {
         setCurrent(_model->setCurrentInMills);
     } else {
         off();
